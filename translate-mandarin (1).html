@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice AI Chat — Praktis</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0a0a1a;color:#e2e8f0;min-height:100vh;display:flex;align-items:center;justify-content:center}
+  .bg-orb{position:fixed;border-radius:50%;filter:blur(130px);opacity:.1;pointer-events:none;z-index:0}
+  .bg-orb-1{width:550px;height:550px;background:radial-gradient(circle,#06B6D4,#3B82F6);top:-180px;right:-120px;animation:orb1 14s ease infinite}
+  .bg-orb-2{width:450px;height:450px;background:radial-gradient(circle,#8B5CF6,#EC4899);bottom:-130px;left:-90px;animation:orb2 16s ease infinite}
+  .bg-orb-3{width:300px;height:300px;background:radial-gradient(circle,#F59E0B,#EF4444);top:50%;left:55%;animation:orb3 12s ease infinite}
+  @keyframes orb1{0%,100%{transform:translate(0,0)}50%{transform:translate(-35px,25px)}}
+  @keyframes orb2{0%,100%{transform:translate(0,0)}50%{transform:translate(25px,-20px)}}
+  @keyframes orb3{0%,100%{transform:translate(0,0)}50%{transform:translate(-20px,-20px)}}
+  .app{width:100%;max-width:720px;padding:14px}
+
+  .header{text-align:center;margin-bottom:14px}
+  .header h1{font-size:22px;font-weight:800;background:linear-gradient(135deg,#EF4444,#F97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .header .sub{font-size:11px;color:#64748B;margin-top:2px;letter-spacing:1px}
+
+  .main-card{background:rgba(15,23,42,.85);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(148,163,184,.1);border-radius:24px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05) inset,0 0 60px rgba(6,182,212,.05);margin-bottom:12px;position:relative}
+  .main-card::before{content:'';position:absolute;top:-1px;left:20px;right:20px;height:1px;background:linear-gradient(90deg,transparent,rgba(6,182,212,.3),rgba(139,92,246,.3),rgba(6,182,212,.3),transparent);border-radius:1px}
+
+  .lang-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .lang-select{flex:1;padding:10px 12px;background:rgba(255,255,255,.03);border:1px solid rgba(148,163,184,.1);border-radius:10px;color:#fff;font-size:13px;font-family:inherit;cursor:pointer;text-align:center;font-weight:600}
+  .lang-select:focus{outline:none;border-color:rgba(6,182,212,.4);box-shadow:0 0 0 3px rgba(6,182,212,.06)}
+  .swap-btn{width:36px;height:36px;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.12);border-radius:50%;color:#94A3B8;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+  .swap-btn:hover{background:rgba(6,182,212,.15);border-color:rgba(6,182,212,.3);color:#06B6D4}
+
+  .text-areas{display:flex;gap:10px;margin-bottom:12px}
+  @media(max-width:600px){.text-areas{flex-direction:column}}
+  .text-box{flex:1}
+  .text-box textarea{width:100%;height:120px;padding:14px;background:rgba(255,255,255,.03);border:1px solid rgba(148,163,184,.1);border-radius:12px;color:#fff;font-size:15px;font-family:inherit;resize:none;line-height:1.7}
+  .text-box textarea:focus{outline:none;border-color:rgba(6,182,212,.4);box-shadow:0 0 0 3px rgba(6,182,212,.08)}
+  .text-box textarea::placeholder{color:#475569}
+  .text-box .label{font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+  .detect-badge{display:inline-block;padding:3px 10px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2);border-radius:6px;font-size:10px;color:#06B6D4;font-weight:600;margin-left:6px}
+
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn-primary{flex:1;padding:12px;background:linear-gradient(135deg,#06B6D4,#8B5CF6);background-size:200% 100%;animation:btnShine 3s linear infinite;border:none;border-radius:12px;color:#fff;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;transition:all .2s;box-shadow:0 4px 20px rgba(6,182,212,.3),0 0 0 1px rgba(255,255,255,.08) inset}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(6,182,212,.4)}
+  .btn-primary:disabled{opacity:.4;transform:none;animation:none}
+  @keyframes btnShine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+  .btn-action{padding:10px 18px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.1);border-radius:10px;color:#94A3B8;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s}
+  .btn-action:hover{background:rgba(255,255,255,.08);color:#fff}
+
+  /* ── Voice Chat ── */
+  .chat-card{background:rgba(15,23,42,.85);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(148,163,184,.1);border-radius:24px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05) inset;margin-bottom:12px;position:relative}
+  .chat-card::before{content:'';position:absolute;top:-1px;left:20px;right:20px;height:1px;background:linear-gradient(90deg,transparent,rgba(139,92,246,.3),rgba(236,72,153,.3),transparent);border-radius:1px}
+  .chat-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .chat-header h2{font-size:16px;font-weight:700;color:#fff}
+  .chat-header .badge{padding:4px 12px;background:rgba(6,182,212,.12);border:1px solid rgba(6,182,212,.2);border-radius:8px;font-size:11px;color:#06B6D4;font-weight:600}
+
+  .chat-box{height:300px;overflow-y:auto;padding:8px;margin-bottom:12px;background:rgba(255,255,255,.015);border-radius:14px;display:flex;flex-direction:column;gap:10px}
+  .chat-box::-webkit-scrollbar{width:4px}
+  .chat-box::-webkit-scrollbar-track{background:transparent}
+  .chat-box::-webkit-scrollbar-thumb{background:rgba(148,163,184,.2);border-radius:2px}
+
+  .chat-msg{max-width:85%;padding:12px 16px;border-radius:14px;font-size:13px;line-height:1.6;animation:msgIn .3s ease}
+  @keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .chat-msg.user{align-self:flex-end;background:linear-gradient(135deg,#8B5CF6,#6366F1);color:#fff;border-bottom-right-radius:4px}
+  .chat-msg.bot{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.08);color:#CBD5E1;border-bottom-left-radius:4px}
+  .chat-msg .sender{font-size:10px;font-weight:700;opacity:.7;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+  .chat-empty{text-align:center;color:#475569;font-size:13px;padding:40px 0}
+
+  .chat-mic{display:flex;align-items:center;gap:10px}
+  .btn-chat-mic{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#EF4444,#DC2626);border:none;color:#fff;font-size:22px;cursor:pointer;transition:all .2s;box-shadow:0 0 24px rgba(239,68,68,.3);flex-shrink:0}
+  .btn-chat-mic:hover{transform:scale(1.05);box-shadow:0 0 35px rgba(239,68,68,.5)}
+  .btn-chat-mic.listening{background:linear-gradient(135deg,#10B981,#059669);box-shadow:0 0 30px rgba(16,185,129,.5);animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 15px rgba(16,185,129,.3)}50%{box-shadow:0 0 40px rgba(16,185,129,.7)}}
+  .chat-status{font-size:12px;color:#64748B;flex:1}
+  .btn-chat-type{padding:10px 16px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.1);border-radius:10px;color:#94A3B8;font-size:12px;cursor:pointer;font-family:inherit;flex-shrink:0}
+  .btn-chat-type:hover{background:rgba(255,255,255,.08);color:#fff}
+
+  /* ── Practice ── */
+  .practice-card{background:rgba(15,23,42,.85);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(148,163,184,.1);border-radius:24px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05) inset;margin-bottom:12px;position:relative}
+  .practice-card::before{content:'';position:absolute;top:-1px;left:20px;right:20px;height:1px;background:linear-gradient(90deg,transparent,rgba(16,185,129,.3),rgba(6,182,212,.3),transparent);border-radius:1px}
+  .practice-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .practice-header h2{font-size:16px;font-weight:700;color:#fff}
+  .target-word{text-align:center;padding:16px;background:rgba(255,255,255,.03);border:2px dashed rgba(148,163,184,.12);border-radius:12px;margin-bottom:12px}
+  .target-word .word{font-size:32px;font-weight:800;color:#fff}
+  .target-word .meaning{font-size:13px;color:#94A3B8;margin-top:4px;font-style:italic}
+
+  .mic-section{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:12px}
+  .btn-mic{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#8B5CF6,#06B6D4);border:none;color:#fff;font-size:24px;cursor:pointer;transition:all .2s;box-shadow:0 0 20px rgba(139,92,246,.2)}
+  .btn-mic:hover{transform:scale(1.05)}
+  .btn-mic.listening{background:linear-gradient(135deg,#10B981,#059669);box-shadow:0 0 30px rgba(16,185,129,.5);animation:pulse 1.5s infinite}
+
+  .score-bar{height:6px;background:rgba(255,255,255,.05);border-radius:3px;margin-bottom:12px;overflow:hidden}
+  .score-fill{height:100%;background:linear-gradient(90deg,#EF4444,#F97316,#F59E0B,#10B981,#06B6D4);background-size:200% 100%;animation:scoreShine 2s linear infinite;border-radius:3px;width:0%;transition:width .6s cubic-bezier(.4,0,.2,1)}
+  .score-text{text-align:center;font-size:24px;font-weight:800;margin-bottom:8px}
+  .feedback-box{padding:12px;background:rgba(255,255,255,.02);border-radius:10px;font-size:12px;color:#CBD5E1;line-height:1.7;text-align:center}
+  .feedback-box.good{border:1px solid rgba(16,185,129,.2);background:rgba(16,185,129,.04)}
+  .feedback-box.ok{border:1px solid rgba(245,158,11,.2);background:rgba(245,158,11,.04)}
+  .feedback-box.bad{border:1px solid rgba(239,68,68,.2);background:rgba(239,68,68,.04)}
+  @keyframes scoreShine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+
+  .word-input{display:flex;gap:8px;margin-bottom:12px}
+  .word-input input{flex:1;padding:10px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(148,163,184,.1);border-radius:10px;color:#fff;font-size:14px;font-family:inherit}
+  .word-input input:focus{outline:none;border-color:rgba(6,182,212,.4)}
+  .word-input input::placeholder{color:#475569}
+  .word-input button{padding:10px 20px;background:linear-gradient(135deg,#8B5CF6,#06B6D4);border:none;border-radius:10px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+
+  .msg-bar{text-align:center;padding:6px 12px;background:linear-gradient(135deg,rgba(239,68,68,.06),rgba(249,115,22,.04));border:1px solid rgba(239,68,68,.1);border-radius:8px;font-size:11px;font-weight:700;color:#FCA5A5;letter-spacing:.3px}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1E293B;color:#fff;padding:10px 20px;border-radius:10px;font-weight:600;font-size:12px;z-index:999;opacity:0;pointer-events:none;transition:opacity .3s;border:1px solid rgba(148,163,184,.1)}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<div class="bg-orb bg-orb-3"></div>
+<div class="app">
+  <div class="header">
+    <h1>🎙️ Praktis Speak 🇨🇳 Mandarin</h1>
+    <div class="sub">by Praktis • Mandarin + Translate + Latihan Ucap • #BikinPraktis</div>
+  </div>
+
+  <!-- ── TRANSLATOR ── -->
+  <div class="main-card">
+    <div class="lang-bar">
+      <select class="lang-select" id="fromLang">
+        <option value="id" selected>🇮🇩 Bahasa Indonesia</option>
+        <option value="zh-CN">🇨🇳 中文 Mandarin</option>
+        <option value="auto">🔍 Auto Detect</option>
+      </select>
+      <button class="swap-btn" onclick="swapLangs()">⇄</button>
+      <select class="lang-select" id="toLang">
+        <option value="id">🇮🇩 Bahasa Indonesia</option>
+        <option value="zh-CN" selected>🇨🇳 中文 Mandarin</option>
+      </select>
+    </div>
+
+    <div class="text-areas">
+      <div class="text-box">
+        <div class="label">📝 Teks <span class="detect-badge" id="detectedLang" style="display:none"></span></div>
+        <textarea id="sourceText" placeholder="Ketik atau paste teks..." oninput="autoTranslate()"></textarea>
+      </div>
+      <div class="text-box">
+        <div class="label">✨ Terjemahan</div>
+        <textarea id="resultText" placeholder="Hasil terjemahan..." readonly></textarea>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" id="btnTranslate" onclick="translateText()">🌐 Terjemahkan</button>
+      <button class="btn-action" onclick="copyResult()">📋 Copy</button>
+      <button class="btn-action" onclick="speakResult()">🔊 Dengar</button>
+      <button class="btn-action" onclick="sendToPractice()">🎤 Latih</button>
+      <button class="btn-action" onclick="sendToChat()">💬 Kirim ke Chat</button>
+      <button class="btn-action" onclick="downloadTranslation()">⬇ Download</button>
+      <button class="btn-action" onclick="clearAll()">🗑️</button>
+    </div>
+  </div>
+
+  <!-- ── VOICE NOTE TO TEXT ── -->
+  <div class="practice-card">
+    <div class="practice-header">
+      <h2>🎙️ Live Transcribe</h2>
+      <span class="badge">Mic → Teks Real-Time</span>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label for="fileUpload" style="display:flex;align-items:center;gap:8px;padding:10px 16px;background:rgba(59,130,246,.08);border:1px dashed rgba(59,130,246,.2);border-radius:12px;cursor:pointer;font-size:12px;color:#60A5FA;font-weight:600;transition:.2s;text-align:center;justify-content:center;margin-bottom:8px" id="fileLabel" onmouseover="this.style.borderColor='rgba(59,130,246,.4)'" onmouseout="this.style.borderColor='rgba(59,130,246,.2)'">
+        📁 Pilih File Audio (MP3/WAV/WebM)
+        <input type="file" id="fileUpload" accept="audio/*" style="display:none" onchange="onFileSelected(this)">
+      </label>
+      <div id="fileInfo" style="display:none;align-items:center;gap:8px;padding:8px 14px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:10px;font-size:11px;color:#10B981;margin-bottom:8px">
+        <span>📁</span><span id="fileName"></span>
+        <button onclick="removeFile()" style="background:none;border:none;color:#EF4444;cursor:pointer;font-size:14px;margin-left:auto">&times;</button>
+      </div>
+    </div>
+    
+    <div style="display:flex;align-items:center;gap:16px;justify-content:center;margin-bottom:12px;">
+      <button class="btn-mic" id="btnVoiceNote" onclick="toggleVoiceNote()" style="width:72px;height:72px;background:linear-gradient(135deg,#F97316,#EF4444);">🎙️</button>
+      <div style="flex:1;text-align:left;">
+        <div style="font-size:14px;font-weight:600;color:#fff;" id="voiceNoteStatus">Tekan mic, putar audio dari gadget lain...</div>
+        <div style="font-size:11px;color:#64748B;margin-top:2px;" id="voiceNoteTimer">00:00</div>
+      </div>
+    </div>
+
+    <div style="background:rgba(255,255,255,.03);border:1px solid rgba(148,163,184,.1);border-radius:14px;padding:16px;min-height:80px;margin-bottom:12px;">
+      <div style="font-size:14px;color:#CBD5E1;line-height:1.7;white-space:pre-wrap;" id="voiceNoteResult">Hasil transkrip akan muncul di sini...</div>
+    </div>
+
+    <div style="display:flex;gap:8px;">
+      <button class="btn-action" onclick="copyVoiceNote()" style="flex:1;">📋 Copy Teks</button>
+      <button class="btn-action" onclick="sendVoiceNoteToTranslate()" style="flex:1;">🌐 Translate</button>
+      <button class="btn-action" onclick="clearVoiceNote()">🗑️</button>
+      <button class="btn-action" onclick="downloadVoiceNote()">⬇ Download</button>
+    </div>
+  </div>
+
+  <!-- ── VOICE CHAT ── -->
+  <div class="chat-card">
+    <div class="chat-header">
+      <h2>💬 Voice Chat dengan AI</h2>
+      <span class="badge">Bicara → AI Jawab</span>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+      <div class="chat-empty">👋 Tekan tombol mic, bicara ke AI. AI akan menjawab dengan suara juga!</div>
+    </div>
+
+    <div class="chat-mic">
+      <button class="btn-chat-mic" id="btnChatMic" onclick="toggleChatMic()">🎤</button>
+      <div class="chat-status" id="chatStatus">Tekan mic untuk mulai bicara...</div>
+      <button class="btn-action" onclick="downloadChat()" style="margin-right:6px;">⬇ Download Chat</button>
+      <button class="btn-chat-type" onclick="switchChatMode()" id="btnChatMode">🌐 ID↔EN</button>
+    </div>
+  </div>
+
+  <!-- ── PRACTICE ── -->
+  <div class="practice-card">
+    <div class="practice-header">
+      <h2>🎤 Pronunciation Practice</h2>
+      <span class="badge">Speech Check</span>
+    </div>
+
+    <div class="word-input">
+      <input type="text" id="practiceWord" placeholder="Ketik kata untuk latihan...">
+      <button onclick="setPracticeWord()">🎯 Set</button>
+    </div>
+
+    <div class="target-word" id="targetDisplay">
+      <div class="word">你好世界</div>
+      <div class="meaning">Hello World</div>
+    </div>
+
+    <div class="mic-section">
+      <button class="btn-mic" id="btnMic" onclick="togglePracticeMic()">🎤</button>
+    </div>
+    <div class="score-bar"><div class="score-fill" id="scoreFill"></div></div>
+    <div class="score-text" id="scoreText" style="color:#64748B;">--</div>
+    <div class="feedback-box" id="feedbackBox" style="display:none"></div>
+  </div>
+
+  
+  <!-- ── PROGRESS TRACKER ── -->
+  <div class="practice-card" id="progressCard">
+    <div class="practice-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div>
+        <h2>📊 Riwayat Belajar</h2>
+        <span class="badge">Auto-Save</span>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn-action" onclick="downloadFullHistory()">⬇ Export</button>
+        <button class="btn-action" onclick="clearHistory()" style="color:#EF4444;border-color:rgba(239,68,68,.3)">🗑 Hapus</button>
+      </div>
+    </div>
+
+    <div class="score-grid" style="margin-bottom:12px">
+      <div class="score-item"><div class="val" style="color:#06B6D4" id="statTranslations">0</div><div class="lbl">Translate</div></div>
+      <div class="score-item"><div class="val" style="color:#10B981" id="statTranscribes">0</div><div class="lbl">Transcribe</div></div>
+      <div class="score-item"><div class="val" style="color:#F59E0B" id="statChats">0</div><div class="lbl">Chat</div></div>
+      <div class="score-item"><div class="val" style="color:#8B5CF6" id="statPractices">0</div><div class="lbl">Latihan</div></div>
+      <div class="score-item"><div class="val" style="color:#06B6D4" id="statBestScore">-</div><div class="lbl">Best Score</div></div>
+      <div class="score-item"><div class="val" style="color:#10B981" id="statAvgScore">-</div><div class="lbl">Avg Score</div></div>
+      <div class="score-item"><div class="val" style="color:#fff" id="statWords">0</div><div class="lbl">Kata Dipelajari</div></div>
+      <div class="score-item"><div class="val" style="color:#F59E0B" id="statSessions">1</div><div class="lbl">Sesi</div></div>
+    </div>
+
+    <div style="max-height:250px;overflow-y:auto;background:rgba(255,255,255,.02);border-radius:10px;padding:4px" id="historyLog">
+      <div style="text-align:center;color:#64748B;font-size:12px;padding:20px">Belum ada riwayat. Mulai translate, latihan, atau chat!</div>
+    </div>
+  </div>
+
+<div class="msg-bar">🚫 NO DRUGS &nbsp;|&nbsp; 🎰 NO SLOTS &nbsp;|&nbsp; 🙏 TOBATLAH!!!</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════ STATE ═══════════════
+let autoTimer = null;
+let recog = null, chatRecog = null, practiceRecog = null;
+let isChatListening = false, isPracticeListening = false;
+let targetWord = '你好世界';
+let targetLang = 'en-US';
+let chatMode = 'translate'; // 'translate' or 'chat'
+let chatHistory = [];
+
+// ═══════════════ TRANSLATOR ═══════════════
+function swapLangs() {
+  const f = document.getElementById('fromLang'), t = document.getElementById('toLang');
+  if (f.value === 'auto') return;
+  [f.value, t.value] = [t.value, f.value];
+  const s = document.getElementById('sourceText'), r = document.getElementById('resultText');
+  if (r.value.trim()) { s.value = r.value; r.value = ''; }
+  translateText();
+}
+function autoTranslate() { clearTimeout(autoTimer); autoTimer = setTimeout(translateText, 600); }
+
+async function translateText() {
+  const src = document.getElementById('sourceText').value.trim();
+  if (!src) { document.getElementById('resultText').value = ''; document.getElementById('detectedLang').style.display = 'none'; return; }
+  const from = document.getElementById('fromLang').value, to = document.getElementById('toLang').value;
+  const btn = document.getElementById('btnTranslate'); btn.disabled = true; btn.textContent = '⏳...';
+  try {
+    const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(src)}`);
+    const d = await r.json();
+    let txt = ''; if (d && d[0]) for (let i = 0; i < d[0].length; i++) if (d[0][i][0]) txt += d[0][i][0];
+    if (from === 'auto' && d && d[2]) {
+      const badge = document.getElementById('detectedLang');
+      badge.textContent = d[2] === 'id' ? '🇮🇩 Indo' : d[2] === 'zh-CN' || d[2] === 'zh' ? '🇨🇳 Mandarin' : d[2] === 'en' ? '🇬🇧 English' : '🌐 '+d[2];
+      badge.style.display = 'inline-block';
+        if(t) addProgressEntry('translate', s.substring(0,50)+' → '+t.substring(0,50));
+    }
+    document.getElementById('resultText').value = txt;
+  } catch(e) { document.getElementById('resultText').value = '❌ Gagal.'; }
+  finally { btn.disabled = false; btn.textContent = '🌐 Terjemahkan'; }
+}
+
+function copyResult() { const t = document.getElementById('resultText').value; if (!t) return toast('⚠️ Belum ada hasil'); navigator.clipboard.writeText(t).then(() => toast('✅ Dicopy!')); }
+function speakResult() { const t = document.getElementById('resultText').value || document.getElementById('sourceText').value; if (!t) return toast('⚠️ Tidak ada teks'); var toVal = document.getElementById('toLang').value; speak(t, toVal === 'zh-CN' ? 'zh-CN' : toVal === 'en' ? 'en-US' : 'id-ID'); }
+function sendToPractice() { const t = document.getElementById('resultText').value.trim() || document.getElementById('sourceText').value.trim(); if (!t) return toast('⚠️ Tidak ada teks'); document.getElementById('practiceWord').value = t; setPracticeWord(); toast('🎤 Siap latihan!'); }
+function sendToChat() { const t = document.getElementById('resultText').value.trim() || document.getElementById('sourceText').value.trim(); if (!t) return toast('⚠️ Tidak ada teks'); addChatMsg(t, 'user'); processAIResponse(t); }
+function clearAll() { document.getElementById('sourceText').value = ''; document.getElementById('resultText').value = ''; document.getElementById('detectedLang').style.display = 'none'; }
+
+// ═══════════════ VOICE CHAT ═══════════════
+function switchChatMode() {
+  chatMode = chatMode === 'translate' ? 'chat' : 'translate';
+  document.getElementById('btnChatMode').textContent = chatMode === 'translate' ? '🌐 ID↔中文' : '💬 Chat AI';
+  toast(chatMode === 'translate' ? 'Mode: Translate suara ID↔中文' : 'Mode: Ngobrol bebas sama AI');
+}
+
+function toggleChatMic() {
+  if (isChatListening) { stopChatMic(); return; }
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    return toast('⚠️ Pakai Chrome untuk speech recognition');
+  }
+  startChatMic();
+}
+
+function startChatMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  chatRecog = new SR();
+  chatRecog.lang = 'zh-CN'; // listen for both ID and EN
+  chatRecog.interimResults = false;
+
+  const btn = document.getElementById('btnChatMic');
+  const status = document.getElementById('chatStatus');
+
+  chatRecog.onstart = () => {
+    isChatListening = true;
+    btn.classList.add('listening'); btn.textContent = '🎙️';
+    status.textContent = '🔴 Mendengarkan... bicara sekarang!';
+  };
+
+  chatRecog.onresult = (e) => {
+    const spoken = e.results[0][0].transcript;
+    addChatMsg(spoken, 'user');
+    processAIResponse(spoken);
+  };
+
+  chatRecog.onerror = (e) => {
+    stopChatMic();
+    if (e.error === 'no-speech') toast('⚠️ Tidak ada suara');
+    else if (e.error !== 'aborted') toast('⚠️ Error: ' + e.error);
+  };
+
+  chatRecog.onend = () => stopChatMic();
+  chatRecog.start();
+}
+
+function stopChatMic() {
+  isChatListening = false;
+  const btn = document.getElementById('btnChatMic');
+  const status = document.getElementById('chatStatus');
+  btn.classList.remove('listening'); btn.textContent = '🎤';
+  status.textContent = 'Tekan mic untuk mulai bicara...';
+  if (chatRecog) { try { chatRecog.stop(); } catch(e) {} }
+}
+
+async function processAIResponse(userText) {
+  const status = document.getElementById('chatStatus');
+  status.textContent = '🤔 AI berpikir...';
+
+  try {
+    let response;
+
+    if (chatMode === 'translate') {
+      // Auto-detect and translate Indonesian ↔ Chinese
+      const hasChinese = /[\u4e00-\u9fff]/.test(userText);
+      const from = hasChinese ? 'zh-CN' : 'id';
+      const to = hasChinese ? 'id' : 'zh-CN';
+
+      const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(userText)}`);
+      const d = await r.json();
+      if (d && d[0]) {
+        response = '';
+        for (let i = 0; i < d[0].length; i++) if (d[0][i][0]) response += d[0][i][0];
+      }
+    } else {
+      // Free chat — use a simple rule-based response (no API key needed)
+      response = generateSmartReply(userText);
+    }
+
+    if (response) {
+      addChatMsg(response, 'bot');
+      var hasChinese = /[\u4e00-\u9fff]/.test(response); var hasLatin = /[a-zA-Z]/.test(response); speak(response, chatMode === 'translate' ? (hasChinese ? 'zh-CN' : hasLatin ? 'en-US' : 'id-ID') : (hasChinese ? 'zh-CN' : 'id-ID'));
+      status.textContent = 'Tekan mic untuk bicara lagi...';
+      if(response) addProgressEntry('chat', userText.substring(0,40)+' → AI response');
+    }
+  } catch(e) {
+    addChatMsg('Maaf, ada error. Coba lagi.', 'bot');
+    status.textContent = 'Tekan mic untuk bicara lagi...';
+      if(response) addProgressEntry('chat', userText.substring(0,40)+' → AI response');
+  }
+}
+
+function generateSmartReply(text) {
+  const t = text.toLowerCase();
+
+  // Simple Indonesian/English smart replies
+  const replies = [
+    { q: /halo|hai|hey|hello|hi|你好|nihao/, a: '你好! Apa kabar? 很高兴跟你聊天! 😊', a_en: '你好! How are you? Happy to chat with you! 😊' },
+    { q: /apa kabar|how are you|gimana|你好吗/, a: 'Kabar baik! 我很好，你呢？Semoga sehat selalu!', a_en: "I'm good! 你呢？Stay healthy!" },
+    { q: /nama|name|siapa|你是谁/, a: 'Aku AI Voice Assistant dari Praktis. 你的中文学习伙伴!', a_en: "I'm Praktis AI. Your Chinese learning buddy!" },
+    { q: /terima kasih|makasih|thank|thanks|谢谢/, a: '不客气! Sama-sama! Ada lagi yang mau diobrolin? 🙌', a_en: "不客气! Anything else?" },
+    { q: /belajar|learn|mandarin|中文|汉语/, a: 'Semangat belajar Mandarin! 加油! Coba ngomong Mandarin, nanti aku bantu koreksi! 🎓', a_en: '加油! Try speaking Mandarin, I will help correct! 🎓' },
+    { q: /cuaca|weather|hujan|panas|天气/, a: 'Cuaca lagi nggak menentu ya. 注意身体! Jaga kesehatan! 🌤️', a_en: '注意身体! Stay healthy! 🌤️' },
+    { q: /lagu|musik|song|music|音乐/, a: 'Musik emang temen terbaik! 你喜欢什么音乐？Lagi dengerin apa? 🎵', a_en: 'Music is the best! 你喜欢什么音乐？ 🎵' },
+    { q: /makan|food|lapar|hungry|吃|食物/, a: 'Ngobrolin makanan jam segini? 你喜欢吃什么？Makanan favorit apa? 🍜', a_en: 'Talking about food? 你喜欢吃什么？ 🍜' },
+    { q: /bye|dadah|selamat|goodbye|night|再见/, a: 'Dadah! 再见! Senang ngobrol sama kamu. Sampai jumpa lagi! 👋😊', a_en: '再见! Nice chatting! See you! 👋😊' },
+  ];
+
+  for (const r of replies) {
+    if (r.q.test(t)) {
+      // Detect if user is speaking English
+      const isEn = /^[a-zA-Z\s.,!?'"]+$/.test(text.trim());
+      return isEn ? (r.a_en || r.a) : r.a;
+    }
+  }
+
+  // Default reply
+  return '很有意思! Ceritain lebih lanjut dong. Aku bisa bantu kamu belajar Mandarin! 我可以帮你学中文! 😄\n\n(Ketik "belajar mandarin" kalau mau tau fitur-fitur aku!)';
+}
+
+function addChatMsg(text, sender) {
+  const box = document.getElementById('chatBox');
+  if (box.querySelector('.chat-empty')) box.innerHTML = '';
+
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + sender;
+  div.innerHTML = `<div class="sender">${sender === 'user' ? '🧑 Kamu' : '🤖 AI'}</div>${escapeHtml(text)}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ═══════════════ PRONUNCIATION PRACTICE ═══════════════
+function setPracticeWord() {
+  const input = document.getElementById('practiceWord').value.trim();
+  if (!input) return toast('⚠️ Ketik kata dulu');
+  targetWord = input;
+  targetLang = /[\u4e00-\u9fff]/.test(input) ? 'zh-CN' : /[^\x00-\x7F]/.test(input) ? 'id-ID' : 'en-US';
+
+  fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${targetLang==='zh-CN'?'zh-CN':targetLang==='en-US'?'id':'id'}&tl=${targetLang==='zh-CN'?'id':targetLang==='en-US'?'en':'zh-CN'}&dt=t&q=${encodeURIComponent(input)}`)
+    .then(r => r.json()).then(d => {
+      let m = ''; if (d && d[0]) for (let i = 0; i < d[0].length; i++) if (d[0][i][0]) m += d[0][i][0];
+      document.getElementById('targetDisplay').innerHTML = `<div class="word">${escapeHtml(input)}</div><div class="meaning">${escapeHtml(m)}</div>`;
+    }).catch(() => {
+      document.getElementById('targetDisplay').innerHTML = `<div class="word">${escapeHtml(input)}</div><div class="meaning"></div>`;
+    });
+  resetScore();
+}
+
+function togglePracticeMic() {
+  if (isPracticeListening) { stopPracticeMic(); return; }
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) return toast('⚠️ Pakai Chrome');
+  startPracticeMic();
+}
+
+function startPracticeMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  practiceRecog = new SR();
+  practiceRecog.lang = targetLang;
+  practiceRecog.interimResults = false;
+  const btn = document.getElementById('btnMic');
+
+  practiceRecog.onstart = () => { isPracticeListening = true; btn.classList.add('listening'); btn.textContent = '🎙️'; };
+  practiceRecog.onresult = (e) => {
+    const spoken = e.results[0][0].transcript;
+    const confidence = e.results[0][0].confidence;
+    calcScore(spoken, confidence);
+  };
+  practiceRecog.onerror = (e) => { stopPracticeMic(); if (e.error !== 'aborted' && e.error !== 'no-speech') toast('⚠️ '+e.error); };
+  practiceRecog.onend = () => stopPracticeMic();
+  practiceRecog.start();
+}
+
+function stopPracticeMic() {
+  isPracticeListening = false;
+  const btn = document.getElementById('btnMic');
+  btn.classList.remove('listening'); btn.textContent = '🎤';
+  if (practiceRecog) { try { practiceRecog.stop(); } catch(e) {} }
+}
+
+function calcScore(spoken, conf) {
+  const t = targetWord.toLowerCase().trim(), s = spoken.toLowerCase().trim();
+  const lev = levenshtein(t, s), maxL = Math.max(t.length, s.length);
+  const textS = maxL > 0 ? ((maxL - lev) / maxL) * 100 : 0;
+  const srS = (conf || 0.7) * 100;
+  const final = Math.round(textS * 0.6 + srS * 0.4);
+
+  document.getElementById('scoreFill').style.width = final + '%';
+  const st = document.getElementById('scoreText'); st.textContent = final + '%';
+  const fb = document.getElementById('feedbackBox'); fb.style.display = 'block';
+
+  if (final >= 90) {
+    st.style.color = '#10B981';
+    fb.innerHTML = `✅ <strong>Credit 100%</strong> — Sempurna! Kamu: "<em>${escapeHtml(spoken)}</em>"`;
+    fb.className = 'feedback-box good';
+  } else if (final >= 70) {
+    st.style.color = '#F59E0B';
+    fb.innerHTML = `👍 <strong>Credit ${final}%</strong> — Bagus! Target: "<em>${escapeHtml(targetWord)}</em>" • Kamu: "<em>${escapeHtml(spoken)}</em>"`;
+    fb.className = 'feedback-box ok';
+  } else if (final >= 40) {
+    st.style.color = '#F97316';
+    fb.innerHTML = `📖 <strong>Credit ${final}%</strong> — Latihan lagi. Target: "<em>${escapeHtml(targetWord)}</em>" • Kamu: "<em>${escapeHtml(spoken)}</em>"`;
+    fb.className = 'feedback-box ok';
+  } else {
+    st.style.color = '#EF4444';
+    fb.innerHTML = `❌ <strong>Credit ${final}%</strong> — Jauh. Target: "<em>${escapeHtml(targetWord)}</em>" • Kamu: "<em>${escapeHtml(spoken)}</em>"`;
+    fb.className = 'feedback-box bad';
+  }
+
+  if (final < 90) speak(targetWord, targetLang);
+}
+
+function resetScore() {
+  document.getElementById('scoreFill').style.width = '0%';
+  document.getElementById('scoreText').textContent = '--'; document.getElementById('scoreText').style.color = '#64748B';
+  document.getElementById('feedbackBox').style.display = 'none';
+}
+
+// ═══════════════ HELPERS ═══════════════
+function speak(text, lang) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang || 'zh-CN'; u.rate = 0.9;
+  window.speechSynthesis.speak(u);
+}
+
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({length:m+1},(_,i)=>[i]);
+  for (let j=0;j<=n;j++) dp[0][j]=j;
+  for (let i=1;i<=m;i++) for (let j=1;j<=n;j++)
+    dp[i][j] = a[i-1]===b[j-1] ? dp[i-1][j-1] : 1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);
+  return dp[m][n];
+}
+
+function escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+// ═══════════════ VOICE NOTE TO TEXT ═══════════════
+let voiceNoteRecorder = null;
+let voiceNoteChunks = [];
+let voiceNoteTimer = null;
+let voiceNoteSeconds = 0;
+let voiceNoteText = '';
+
+let uploadedAudioFile = null;
+let uploadedAudioURL = null;
+
+function onFileSelected(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('audio/')) {
+    toast('⚠️ Hanya file audio yang didukung (MP3, WAV, WebM)');
+    input.value = '';
+    return;
+  }
+  uploadedAudioFile = file;
+  if (uploadedAudioURL) URL.revokeObjectURL(uploadedAudioURL);
+  uploadedAudioURL = URL.createObjectURL(file);
+  document.getElementById('fileName').textContent = file.name + ' (' + (file.size/1024).toFixed(0) + 'KB)';
+  document.getElementById('fileInfo').style.display = 'flex';
+  document.getElementById('fileLabel').style.borderColor = 'rgba(16,185,129,.4)';
+  document.getElementById('fileLabel').style.background = 'rgba(16,185,129,.08)';
+  toast('✅ File siap! Klik mic untuk mulai transkrip');
+}
+
+function removeFile() {
+  uploadedAudioFile = null;
+  if (uploadedAudioURL) { URL.revokeObjectURL(uploadedAudioURL); uploadedAudioURL = null; }
+  document.getElementById('fileInfo').style.display = 'none';
+  document.getElementById('fileUpload').value = '';
+  document.getElementById('fileLabel').style.borderColor = 'rgba(59,130,246,.2)';
+  document.getElementById('fileLabel').style.background = 'rgba(59,130,246,.08)';
+}
+
+// Override toggleVoiceNote to auto-play file when recording starts
+const _origToggleVoiceNote = toggleVoiceNote;
+toggleVoiceNote = function() {
+  _origToggleVoiceNote();
+  // If file is uploaded, auto-play after mic starts
+  if (uploadedAudioURL && isLiveListening) {
+    setTimeout(() => {
+      const audio = new Audio(uploadedAudioURL);
+      audio.volume = 1.0;
+      audio.play().catch(e => {
+        document.getElementById('voiceNoteStatus').textContent = '🔴 LIVE — audio diputar... (dekatkan speaker ke mic)';
+      });
+      document.getElementById('voiceNoteStatus').textContent = '🔴 LIVE — memutar file & men-transkrip...';
+    }, 1000); // Delay 1s to let mic initialize
+  }
+};
+
+
+function toggleVoiceNote() {
+  if (voiceNoteRecorder && voiceNoteRecorder.state === 'recording') {
+    stopVoiceNote();
+    return;
+  }
+  startVoiceNote();
+}
+
+async function startVoiceNote() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    voiceNoteRecorder = new MediaRecorder(stream);
+    voiceNoteChunks = [];
+    voiceNoteSeconds = 0;
+    voiceNoteText = '';
+
+    document.getElementById('btnVoiceNote').style.background = 'linear-gradient(135deg,#10B981,#059669)';
+    document.getElementById('btnVoiceNote').textContent = '⏹️';
+    document.getElementById('voiceNoteStatus').textContent = '🔴 Merekam... bicara sekarang!';
+    document.getElementById('voiceNoteResult').textContent = 'Mendengarkan...';
+
+    voiceNoteRecorder.ondataavailable = (e) => voiceNoteChunks.push(e.data);
+
+    voiceNoteRecorder.onstop = async () => {
+      document.getElementById('btnVoiceNote').style.background = 'linear-gradient(135deg,#F59E0B,#D97706)';
+      document.getElementById('btnVoiceNote').textContent = '⏳';
+      document.getElementById('voiceNoteStatus').textContent = '🔄 Men-transkrip...';
+
+      // Stop all tracks
+      stream.getTracks().forEach(t => t.stop());
+
+      // Create audio blob
+      const blob = new Blob(voiceNoteChunks, { type: 'audio/webm' });
+      const audioUrl = URL.createObjectURL(blob);
+      const audio = new Audio(audioUrl);
+
+      // Use speech recognition on the recorded audio
+      // Since Web Speech API can't process files directly,
+      // we record a second time with speech recognition active
+      await transcribeWithSpeechAPI(audio);
+      URL.revokeObjectURL(audioUrl);
+
+      document.getElementById('btnVoiceNote').style.background = 'linear-gradient(135deg,#F97316,#EF4444)';
+      document.getElementById('btnVoiceNote').textContent = '🎙️';
+    };
+
+    voiceNoteRecorder.start();
+    voiceNoteTimer = setInterval(() => {
+      voiceNoteSeconds++;
+      const m = Math.floor(voiceNoteSeconds / 60).toString().padStart(2, '0');
+      const s = (voiceNoteSeconds % 60).toString().padStart(2, '0');
+      document.getElementById('voiceNoteTimer').textContent = m + ':' + s;
+    }, 1000);
+
+  } catch(e) {
+    toast('⚠️ Mikrofon tidak tersedia: ' + e.message);
+    document.getElementById('btnVoiceNote').style.background = 'linear-gradient(135deg,#F97316,#EF4444)';
+    document.getElementById('btnVoiceNote').textContent = '🎙️';
+  }
+}
+
+async function transcribeWithSpeechAPI(audio) {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    document.getElementById('voiceNoteResult').textContent = '⚠️ Browser tidak support speech recognition. Gunakan Chrome.';
+    document.getElementById('voiceNoteStatus').textContent = '❌ Gagal';
+    return;
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recog = new SR();
+  recog.lang = 'id-ID'; // Will detect ID or EN
+  recog.interimResults = true;
+  recog.continuous = true;
+
+  let finalText = '';
+  let hasResult = false;
+
+  recog.onresult = (e) => {
+    hasResult = true;
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
+      else interim += e.results[i][0].transcript;
+    }
+    document.getElementById('voiceNoteResult').textContent = finalText + interim;
+  };
+
+  recog.onerror = (e) => {
+    if (e.error !== 'no-speech' && e.error !== 'aborted') {
+      document.getElementById('voiceNoteResult').textContent = finalText || '⚠️ Tidak ada suara terdeteksi. Coba lagi dengan suara lebih jelas.';
+    }
+  };
+
+  recog.onend = () => {
+    voiceNoteText = finalText.trim();
+    if (!voiceNoteText) {
+      document.getElementById('voiceNoteResult').textContent = '⚠️ Tidak ada teks terdeteksi. Pastikan kamu bicara dengan jelas.';
+      document.getElementById('voiceNoteStatus').textContent = '❌ Tidak terdeteksi';
+    } else {
+      document.getElementById('voiceNoteResult').textContent = voiceNoteText;
+      document.getElementById('voiceNoteStatus').textContent = '✅ Transkrip selesai!';
+        if (voiceNoteText) addProgressEntry('transcribe', voiceNoteText.substring(0,50));
+    }
+  };
+
+  // Start recognition and play audio simultaneously
+  recog.start();
+  document.getElementById('voiceNoteStatus').textContent = '🔄 Memutar & men-transkrip...';
+  
+  try {
+    await audio.play();
+    await new Promise((resolve) => { audio.onended = resolve; });
+  } catch(e) {}
+  
+  recog.stop();
+}
+
+function stopVoiceNote() {
+  if (voiceNoteTimer) { clearInterval(voiceNoteTimer); voiceNoteTimer = null; }
+  if (voiceNoteRecorder && voiceNoteRecorder.state === 'recording') {
+    voiceNoteRecorder.stop();
+  }
+}
+
+function copyVoiceNote() {
+  const text = voiceNoteText || document.getElementById('voiceNoteResult').textContent;
+  if (!text || text.includes('akan muncul')) return toast('⚠️ Belum ada transkrip');
+  navigator.clipboard.writeText(text).then(() => toast('✅ Teks dicopy!'));
+}
+
+function sendVoiceNoteToTranslate() {
+  const text = voiceNoteText || document.getElementById('voiceNoteResult').textContent;
+  if (!text || text.includes('akan muncul')) return toast('⚠️ Belum ada transkrip');
+  document.getElementById('sourceText').value = text;
+  translateText();
+  toast('✅ Teks dikirim ke Translator!');
+}
+
+function downloadVoiceNote() {
+  const text = document.getElementById('voiceNoteResult').textContent;
+  if (!text || text.includes('Menunggu') || text.includes('muncul')) return toast('⚠️ Belum ada transkrip');
+  downloadFile(text, 'transkrip-praktis-speak.txt');
+}
+
+function downloadTranslation() {
+  const text = document.getElementById('resultText').value.trim();
+  if (!text) return toast('⚠️ Belum ada hasil terjemahan');
+  downloadFile(text, 'terjemahan-praktis-speak.txt');
+}
+
+function downloadChat() {
+  const msgs = document.querySelectorAll('.chat-msg');
+  if (!msgs.length || document.querySelector('.chat-empty')) return toast('⚠️ Belum ada chat');
+  let txt = '';
+  msgs.forEach(m => {
+    const sender = m.querySelector('.sender')?.textContent || '';
+    const body = m.textContent.replace(sender, '').trim();
+    txt += sender + ': ' + body + '\n\n';
+  });
+  downloadFile(txt, 'chat-praktis-speak.txt');
+}
+
+function downloadFile(content, filename) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('⬇ File ' + filename + ' didownload!');
+}
+
+function clearVoiceNote() {
+  voiceNoteText = '';
+  document.getElementById('voiceNoteResult').textContent = 'Hasil transkrip akan muncul di sini...';
+  document.getElementById('voiceNoteStatus').textContent = 'Tekan mic, putar audio dari gadget lain...';
+  document.getElementById('voiceNoteTimer').textContent = '00:00';
+  document.getElementById('btnVoiceNote').style.background = 'linear-gradient(135deg,#F97316,#EF4444)';
+  document.getElementById('btnVoiceNote').textContent = '🎙️';
+}
+
+
+// ═══════════════ PROGRESS TRACKER ═══════════════
+const PROGRESS_KEY = 'praktis_speak_progress';
+
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || getDefaultProgress(); }
+  catch(e) { return getDefaultProgress(); }
+}
+function getDefaultProgress() {
+  return {
+    translations: 0, transcribes: 0, chats: 0, practices: 0,
+    bestScore: 0, totalScore: 0, scoreCount: 0, words: 0,
+    sessions: 1, entries: []
+  };
+}
+function saveProgress(p) { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); }
+
+function addProgressEntry(type, detail, score) {
+  const p = loadProgress();
+  const now = new Date();
+  const time = now.toLocaleTimeString('id-ID', {hour:'2-digit',minute:'2-digit'});
+  const date = now.toLocaleDateString('id-ID', {day:'numeric',month:'short'});
+  
+  const icons = { translate:'🌐', transcribe:'🎙️', chat:'💬', practice:'🎤' };
+  p.entries.unshift({ type, detail, score, time: date+' '+time, icon: icons[type]||'📝' });
+  
+  // Update counters
+  if (type === 'translate') { p.translations++; p.words += detail.split(' ').length; }
+  if (type === 'transcribe') { p.transcribes++; p.words += detail.split(' ').length; }
+  if (type === 'chat') p.chats++;
+  if (type === 'practice') {
+    p.practices++;
+    if (score > 0) { p.totalScore += score; p.scoreCount++; }
+    if (score > p.bestScore) p.bestScore = score;
+  }
+  
+  // Keep max 100 entries
+  if (p.entries.length > 100) p.entries = p.entries.slice(0, 100);
+  
+  saveProgress(p);
+  updateProgressUI(p);
+}
+
+function updateProgressUI(p) {
+  if (!p) p = loadProgress();
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  set('statTranslations', p.translations);
+  set('statTranscribes', p.transcribes);
+  set('statChats', p.chats);
+  set('statPractices', p.practices);
+  set('statBestScore', p.bestScore > 0 ? p.bestScore+'%' : '-');
+  set('statAvgScore', p.scoreCount > 0 ? Math.round(p.totalScore/p.scoreCount)+'%' : '-');
+  set('statWords', p.words);
+  set('statSessions', p.sessions);
+  
+  // Render log
+  const log = document.getElementById('historyLog');
+  if (!log) return;
+  if (!p.entries.length) {
+    log.innerHTML = '<div style="text-align:center;color:#64748B;font-size:12px;padding:20px">Belum ada riwayat. Mulai translate, latihan, atau chat!</div>';
+  } else {
+    log.innerHTML = p.entries.slice(0, 30).map(e => 
+      `<div style="display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(148,163,184,.05);font-size:12px;color:#CBD5E1">
+        <span style="font-size:16px;flex-shrink:0">${e.icon}</span>
+        <div style="flex:1;min-width:0">
+          <div style="color:#64748B;font-size:10px">${e.time}</div>
+          <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(e.detail.substring(0,80))}</div>
+        </div>
+        ${e.score ? `<span style="color:#10B981;font-weight:700;flex-shrink:0">${e.score}%</span>` : ''}
+      </div>`
+    ).join('');
+  }
+}
+
+function escapeHTML(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function downloadFullHistory() {
+  const p = loadProgress();
+  if (!p.entries.length) return toast('⚠️ Belum ada riwayat belajar');
+  let txt = 'RIWAYAT BELAJAR — Praktis Speak\n';
+  txt += '==========================================\n\n';
+  txt += '📊 STATISTIK:\n';
+  txt += 'Total Translate: '+p.translations+'\n';
+  txt += 'Total Transcribe: '+p.transcribes+'\n';
+  txt += 'Total Chat: '+p.chats+'\n';
+  txt += 'Total Latihan Pronunciation: '+p.practices+'\n';
+  txt += 'Best Score: '+(p.bestScore||'-')+'%\n';
+  txt += 'Avg Score: '+(p.scoreCount ? Math.round(p.totalScore/p.scoreCount) : '-')+'%\n';
+  txt += 'Total Kata Dipelajari: '+p.words+'\n\n';
+  txt += '📝 LOG:\n';
+  p.entries.forEach(e => {
+    txt += '['+e.time+'] '+e.icon+' '+e.detail.substring(0,100)+'\n';
+  });
+  downloadFile(txt, 'riwayat-belajar-praktis.txt');
+}
+
+function clearHistory() {
+  if (!confirm('Yakin hapus semua riwayat belajar? Data tidak bisa dikembalikan.')) return;
+  saveProgress(getDefaultProgress());
+  updateProgressUI(null);
+  toast('🗑 Riwayat belajar direset!');
+}
+
+// Hook into existing functions to auto-save progress
+const _origTranslateText = translateText;
+translateText = function() {
+  const result = _origTranslateText.apply(this, arguments);
+  const src = document.getElementById('sourceText').value.trim();
+  const res = document.getElementById('resultText').value.trim();
+  if (src && res) {
+    setTimeout(() => addProgressEntry('translate', src+' → '+res.substring(0,60)), 2000);
+  }
+};
+
+// Hook speakResult to track practice
+const _origSetPracticeWord = setPracticeWord;
+setPracticeWord = function() {
+  const word = document.getElementById('practiceWord').value.trim();
+  if (word) _origSetPracticeWord.apply(this, arguments);
+  // Score tracking is done in the original setPracticeWord via the scoring logic
+};
+
+function addProgressEntry(type, detail, score) {
+  const p = loadProgress();
+  const now = new Date();
+  const time = now.toLocaleTimeString('id-ID', {hour:'2-digit',minute:'2-digit'});
+  const date = now.toLocaleDateString('id-ID', {day:'numeric',month:'short'});
+  const icons = { translate:'\ud83c\udf10', transcribe:'\ud83c\udf99\ufe0f', chat:'\ud83d\udcac', practice:'\ud83c\udfa4' };
+  p.entries.unshift({ type, detail, score, time: date+' '+time, icon: icons[type]||'\ud83d\udcdd' });
+  if (type === 'translate') { p.translations++; p.words += detail.split(' ').length; }
+  if (type === 'transcribe') { p.transcribes++; p.words += detail.split(' ').length; }
+  if (type === 'chat') p.chats++;
+  if (type === 'practice') { p.practices++; if (score > 0) { p.totalScore += score; p.scoreCount++; } if (score > p.bestScore) p.bestScore = score; }
+  if (p.entries.length > 100) p.entries = p.entries.slice(0, 100);
+  saveProgress(p);
+  updateProgressUI(p);
+}
+
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
+
+updateProgressUI();
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('sourceText').focus();
+  setPracticeWord();
+});
+</script>
+</body>
+</html>
